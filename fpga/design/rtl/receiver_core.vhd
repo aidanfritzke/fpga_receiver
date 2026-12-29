@@ -1,5 +1,6 @@
--- EXPLAIN(human) c34
---
+-- EXPLAINED(human) c34
+-- receiver_core.vhd (milestone 2)stiches together the i2s_rx and i2s_tx blocks for audio passthrough
+-- sample path: adcSdataIn -> sdataIn -> rxAxisTdata -> sAxisTdataIn -> sdataOut-> dacSdataOut
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
@@ -81,8 +82,9 @@ architecture receiver_core of receiver_core is
 
 begin
 
-  -- EXPLAIN(human) c35
-  --
+  -- EXPLAINED(human) c35
+  -- audio_timebase is needed becuase it sends sclk to the pmod i2s peripheral adc and dac
+  -- i2s_rx and i2s_tx need signals from audio_timebase to function
   timebase : audio_timebase
     port map (
       clkIn          => clkIn,
@@ -96,8 +98,8 @@ begin
       bitIdxOut      => bitIdx
     );
 
-  -- EXPLAIN(human) c36
-  --
+  -- EXPLAINED(human) c36
+  -- i2s_rx accepts samples from the adc on the pmod i2s peripheral and sends them to i2s_tx
   rx : i2s_rx
     port map (
       clkIn          => clkIn,
@@ -113,8 +115,8 @@ begin
       overrunOut     => rxOverrunOut
     );
 
-  -- EXPLAIN(human) c37
-  --
+  -- EXPLAINED(human) c37
+  -- i2s_tx accepts samples from i2s_rx and sends them to the dac on the pmod i2s peripheral
   tx : i2s_tx
     port map (
       clkIn          => clkIn,
