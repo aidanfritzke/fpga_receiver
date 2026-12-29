@@ -11,7 +11,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
-package mixer_pkg is
+package receiver_pkg is
 
   constant CONV_WIDTH  : positive := 24;
   constant CONV_FRAC   : natural  := 23;
@@ -48,7 +48,7 @@ package mixer_pkg is
   function convToAudio(x : convSample) return audioWord;
   function audioToConv(x : audioWord) return convSample;
 
-end package mixer_pkg;
+end package receiver_pkg;
 
 -- EXPLAIN(human) c02
 -- 
@@ -59,7 +59,7 @@ end package mixer_pkg;
 -- these functions are needed to safely rezise words, because otherwise a +1.5 32 audio sample (5 whole number bits) resized to a 24 bit converter sample(0 whole number bit) would wrap instead of saturate to the highest or lowest value based on its sign
 --
 
-package body mixer_pkg is
+package body receiver_pkg is
 
   function fitsIn(x : signed; width : positive) return boolean is
     variable xVar : signed(x'length - 1 downto 0) := x;
@@ -125,4 +125,4 @@ package body mixer_pkg is
     return roundShift(x, AUDIO_FRAC - CONV_FRAC, CONV_WIDTH);
   end function audioToConv;
 
-end package body mixer_pkg;
+end package body receiver_pkg;

@@ -3,7 +3,7 @@
 Usage, from any directory:
     python fpga/sim/run.py            run every test
     python fpga/sim/run.py -p 4       run tests on 4 threads
-    python fpga/sim/run.py "*mixer_pkg_tb*" -v
+    python fpga/sim/run.py "*receiver_pkg_tb*" -v
                                       run one testbench with full output
 """
 # EXPLAINED(human) c02
@@ -18,7 +18,7 @@ cli = VUnitCLI()
 cli.parser.set_defaults(output_path=str(SIM_DIR / "vunit_out"))
 vu = VUnit.from_args(args=cli.parse_args(), compile_builtins=False)
 vu.add_vhdl_builtins()
-lib = vu.add_library("mixer_lib")
+lib = vu.add_library("receiver_lib")
 lib.add_source_files(RTL_DIR / "*.vhd")
 lib.add_source_files(TB_DIR / "*.vhd", allow_empty=True)
 vu.main()

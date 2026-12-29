@@ -5,7 +5,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
-package mixer_version_pkg is
+package receiver_version_pkg is
 
   constant FPGA_REV_MAJOR : natural range 0 to 255   := 1;
   constant FPGA_REV_MINOR : natural range 0 to 255   := 0;
@@ -16,4 +16,4 @@ package mixer_version_pkg is
     std_logic_vector(to_unsigned(FPGA_REV_MINOR, 8)) &
     std_logic_vector(to_unsigned(FPGA_REV_PATCH, 16));
 
-end package mixer_version_pkg;
+end package receiver_version_pkg;

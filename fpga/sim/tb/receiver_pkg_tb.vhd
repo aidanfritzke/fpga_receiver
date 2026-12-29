@@ -9,15 +9,15 @@ use ieee.numeric_std.all;
 library vunit_lib;
 context vunit_lib.vunit_context;
 
-use work.mixer_pkg.all;
+use work.receiver_pkg.all;
 
-entity mixer_pkg_tb is
+entity receiver_pkg_tb is
   generic (
     runner_cfg : string
   );
-end entity mixer_pkg_tb;
+end entity receiver_pkg_tb;
 
-architecture mixer_pkg_tb of mixer_pkg_tb is
+architecture receiver_pkg_tb of receiver_pkg_tb is
 
   -- EXPLAIN(human) c06
   -- testFitsIn tests that the fitsIn function correctly reports whether or not argument 'x' fits in the target width. 
@@ -125,4 +125,4 @@ begin
     test_runner_cleanup(runner);
   end process mainProc;
 
-end architecture mixer_pkg_tb;
+end architecture receiver_pkg_tb;
