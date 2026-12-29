@@ -1,5 +1,5 @@
 -- EXPLAIN(human) c10
--- version control of the mixer fpga design by defining major, minor, and patch numbers in the format XXX.XXX.XXXXX
+-- version control of the receiver fpga design by defining major, minor, and patch numbers in the format XXX.XXX.XXXXX
 
 library ieee;
 use ieee.std_logic_1164.all;

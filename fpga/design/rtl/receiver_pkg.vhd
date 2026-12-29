@@ -1,5 +1,5 @@
 -- EXPLAIN(human) c01
--- mixer_pkg.vhd contains constants, types, subtypes, and functions that will be throughout the rest of the design
+-- receiver_pkg.vhd contains constants, types, subtypes, and functions that will be throughout the rest of the design
 --
 -- _WIDTH constants are the width in bits of the original prefix word
 -- _FRAC constants are the width in bits of decimal value section of the original prefix word 
@@ -21,8 +21,6 @@ package receiver_pkg is
   constant GAIN_FRAC   : natural  := 20;
   constant COEFF_WIDTH : positive := 25;
   constant COEFF_FRAC  : natural  := 22;
-  constant ECHO_WIDTH  : positive := 16;
-  constant ECHO_FRAC   : natural  := 15;
 
   constant FRAME_CYCLES : positive := 2048;
 
@@ -30,7 +28,6 @@ package receiver_pkg is
   subtype audioWord  is signed(AUDIO_WIDTH - 1 downto 0);
   subtype gainWord   is signed(GAIN_WIDTH - 1 downto 0);
   subtype coeffWord  is signed(COEFF_WIDTH - 1 downto 0);
-  subtype echoWord   is signed(ECHO_WIDTH - 1 downto 0);
 
   type stereoConv is record
     left  : convSample;

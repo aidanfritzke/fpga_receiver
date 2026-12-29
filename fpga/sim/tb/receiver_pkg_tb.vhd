@@ -1,5 +1,5 @@
 -- EXPLAIN(human) c05
--- mixer_pkg_tb is a testbench that uses vunit to test the functions in mixer_pkg
+-- receiver_pkg_tb is a testbench that uses vunit to test the functions in receiver_pkg
 -- checks are split into named test cases and not one process so that bugs will be reported in the test case they are found in
 --
 library ieee;

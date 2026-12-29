@@ -2,7 +2,7 @@
 
 This repo holds the FPGA HDL for a stereo receiver. It will probably hold the hardware schematics as well when I get there. First build will be on a breadboard. 
 
-An FPGA (Xilinx ARTIX-7 on the Digilent Basys 3 dev board) takes line-level audio from a 3.5 mm input, applies volume, a three-band EQ and a limiter at 48 kHz, and drives a TPA3116D2 amplifier board and a pair of full-range speakers. A knob, an infrared remote and a UART all adjust the same settings. The 7-segment display shows the BPM of the music.
+An FPGA (Xilinx ARTIX-7 on the Digilent Basys 3 dev board) takes line-level audio from a 3.5 mm input, applies volume, a three-band EQ and a limiter at 48 kHz, and drives a TPA3116D2 amplifier board and a pair of full-range speakers. A knob and a UART adjust the same settings. The 7-segment display shows the BPM of the music.
 
 ```
 3.5 mm source -> Pmod I2S2 line in -> FPGA -> Pmod I2S2 line out -> TPA3116D2 board -> speakers

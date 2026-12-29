@@ -1,18 +1,19 @@
 # FPGA stereo receiver: requirements and architecture
 
-Dec 28, 2026 · @fritzke · Document revision 1.0
+Dec 28, 2026 · @fritzke · Document revision 1.1
 
-This document replaces `mixer_requirements_architecture_v1.md`. The project changed from a two-deck DJ mixer with an STM32 control surface to a stereo receiver that runs entirely in the FPGA.
+This document replaces `mixer_requirements_architecture_v1.md`, which is in the git history at commit `c9a4af1`. The project changed from a two-deck DJ mixer with an STM32 control surface to a stereo receiver that runs entirely in the FPGA.
 
 ### Revision history
 
 | Revision | Date | Changes |
 | --- | --- | --- |
 | 1.0 | Dec 28, 2026 | First release for the receiver |
+| 1.1 | Dec 28, 2026 | Infrared remote removed from v1; the controls are the rotary encoder and the UART |
 
 ## Overview
 
-A Digilent Basys 3 takes stereo line-level audio from a 3.5 mm input, applies volume, a three-band EQ and a limiter, and drives a TPA3116D2 amplifier board and a pair of full-range speakers. A knob, an infrared remote and a UART all adjust the same settings. The FPGA also estimates the tempo of the music and shows it on the 7-segment display.
+A Digilent Basys 3 takes stereo line-level audio from a 3.5 mm input, applies volume, a three-band EQ and a limiter, and drives a TPA3116D2 amplifier board and a pair of full-range speakers. A knob and a UART adjust the same settings. The FPGA also estimates the tempo of the music and shows it on the 7-segment display.
 
 ```
 3.5 mm source -> Pmod I2S2 line in -> FPGA -> Pmod I2S2 line out -> TPA3116D2 board -> speakers
@@ -33,6 +34,7 @@ A Digilent Basys 3 takes stereo line-level audio from a 3.5 mm input, applies vo
 - A crossover, a subwoofer output or active two-way speakers. These need a second Pmod I2S2 and more amplifier channels.
 - S/PDIF, Bluetooth and USB audio. See Adding a digital input later.
 - A phono preamp, microphone inputs, a custom PCB and an enclosure.
+- An infrared remote. `control_hub` can take another command source later without changing any other block.
 - A microcontroller or soft processor.
 
 ### Platform
@@ -42,8 +44,7 @@ A Digilent Basys 3 takes stereo line-level audio from a 3.5 mm input, applies vo
 | Digilent Basys 3 (AMD Artix-7 XC7A35T, speed grade -1) | All processing and control | 90 DSP slices, 1,800 Kb block RAM, 100 MHz oscillator, 7-segment display, 16 LEDs, 16 switches, USB-UART, 4 Pmod ports |
 | Digilent Pmod I2S2 (x1) | Line in and line out | 24-bit stereo ADC (CS5343) and DAC (CS4344), 3.5 mm jacks |
 | TPA3116D2 amplifier board | Speaker power amplifier | Stereo class-D; supply voltage and gain depend on the board |
-| Rotary encoder with push switch | Knob | Incremental, so it never disagrees with the remote |
-| 38 kHz infrared receiver module and NEC-protocol remote | Remote control | 3.3 V logic output |
+| Rotary encoder with push switch | Knob | Incremental, so it never disagrees with a value set over the UART |
 
 ## Functional requirements
 
@@ -56,11 +57,11 @@ v1 is complete when every Must requirement passes. FR numbers are new in this do
 | FR-03 | Bass, mid and treble controls, each +/-12 dB in 1 dB steps. | Must |
 | FR-04 | Stereo-linked peak limiter with an adjustable threshold. The output never exceeds the threshold. | Must |
 | FR-05 | Every configurable block has an AXI4-Lite register interface. | Must |
-| FR-06 | Knob, remote and UART change the same registers. A change made by one is seen by the others. | Must |
+| FR-06 | The knob and the UART change the same registers. A change made by one is seen by the other. | Must |
 | FR-07 | Pop-free power-up: the output stays muted until the clocks and converters have settled, then ramps to a low default volume. | Must |
 | FR-08 | BPM of steady-beat music shown on the 7-segment display, from 70 to 180. Dashes are shown when there is no confident result. | Must |
 | FR-09 | After any control change, the display shows the new value for 2 s. At power-up it shows the FPGA revision for 2 s. | Should |
-| FR-10 | Mute from the knob, the remote and the UART. | Must |
+| FR-10 | Mute from the knob and the UART. | Must |
 | FR-11 | Read-only registers hold the FPGA revision, git commit and build time. | Must |
 | FR-12 | Test tone, set by a board switch: a 1 kHz sine replaces the input. It passes through volume and the limiter. | Should |
 | FR-13 | Bypass, set by a board switch: input goes to output unchanged, for bench measurement only. | Should |
@@ -85,7 +86,7 @@ PR and VR numbers keep their mixer-document meaning where code already refers to
 | PR-08 | Bypass transparency | Bit-exact from input to output in bypass | Simulation |
 | PR-09 | Distortion and noise | Set by the converters at line out; measured values reported at line out and at the speaker terminals | Audio analyzer |
 | PR-10 | Control smoothing | No audible zipper noise; volume ramps of about 5 ms | Sweeps and spectrogram |
-| PR-11 | Control latency | At most 50 ms from a knob step or a decoded remote command to the audio | Logic analyzer |
+| PR-11 | Control latency | At most 50 ms from a knob step or a complete UART command to the audio | Logic analyzer |
 | PR-14 | Timing and resources | Timing met with positive slack; at most 50% of LUTs, block RAM and DSP slices | Vivado reports |
 | PR-15 | Input range | No clipping up to 0.66 Vrms | Signal generator |
 | PR-16 | Saturation | All internal arithmetic saturates instead of wrapping, and any saturation sets a sticky OVERFLOW flag | Simulation, worst-case vectors |
@@ -128,7 +129,6 @@ flowchart LR
     bpm --> seg["seg7_driver"]
 
     knob["Encoder"] --> hub["control_hub"]
-    ir["IR remote"] --> hub
     uart["UART"] --> hub
     hub -.-> dec["axil_decoder"]
     dec -.-> vol
@@ -143,9 +143,9 @@ flowchart LR
 
 1. **The limiter is the last processing block.** It sees the signal after volume and EQ, so its threshold is a true limit on what reaches the amplifier.
 2. **BPM detection taps the audio before the volume control**, so the result does not depend on listening level.
-3. **`control_hub` is the only AXI4-Lite master.** Knob, remote and UART send it commands, and it completes one before starting the next. Two sources can therefore never overwrite each other's read-modify-write.
+3. **`control_hub` is the only AXI4-Lite master.** The knob and the UART send it commands, and it completes one before starting the next. They can therefore never overwrite each other's read-modify-write.
 4. **Registers hold settings, not gains.** Volume and EQ registers hold step numbers, and each block looks up its own gains and coefficients in ROM. The control logic needs no dB math, and a UART read returns the setting directly.
-5. **The knob is an encoder, not a potentiometer.** A potentiometer has a fixed position that would disagree with the volume as soon as the remote changed it.
+5. **The knob is an encoder, not a potentiometer.** A potentiometer has a fixed position that would disagree with the volume as soon as the UART changed it.
 6. **The FPGA is the clock master**, so all logic runs in one clock domain.
 
 ## FPGA architecture
@@ -252,7 +252,6 @@ receiver_top              board level: pins, ODDR, USR_ACCESSE2
     ├── seg7_driver       BPM, settings and revision display
     ├── control_hub       command arbiter and the only AXI4-Lite master
     │   ├── encoder_input     debounce and quadrature decode
-    │   ├── ir_nec_rx         NEC remote decoder
     │   └── uart_cmd          text command parser, with uart_rx and uart_tx
     ├── axil_decoder      one master to all slaves
     └── system_regs       identity, status and error flags
@@ -265,7 +264,7 @@ Packages: `receiver_pkg` (types, formats, rounding and saturation), `receiver_re
 ### Design rules
 
 - All RTL and testbenches follow `fpga/docs/design_practices.md`.
-- All module-to-module data uses AXI4-Stream, and all settings use AXI4-Lite. The exceptions are the timebase strobes, the bypass and test-tone selects, status flags, and external pins (I2S, encoder, infrared, UART, display, LEDs, switches).
+- All module-to-module data uses AXI4-Stream, and all settings use AXI4-Lite. The exceptions are the timebase strobes, the bypass and test-tone selects, status flags, and external pins (I2S, encoder, UART, display, LEDs, switches).
 - Every asynchronous input passes through `sync_2ff`: ADC data is the exception, because the FPGA generates its clock and samples it mid-bit.
 - No latches, no gated clocks, and no clocks generated in logic other than the I2S outputs.
 
@@ -292,10 +291,6 @@ These are estimates, to be replaced by Vivado reports.
 | Press | Selects the next setting: volume, bass, mid, treble |
 | Hold for 1 s | Toggles mute |
 | No action for 5 s | Selection returns to volume |
-
-### Remote
-
-NEC protocol. Volume up and down (repeating while held), mute, bass, mid and treble up and down, and EQ reset. The key codes are constants in `receiver_regs_pkg`, set to match the remote in use.
 
 ### UART
 
@@ -354,7 +349,7 @@ Values outside a register's range are clamped to the nearest legal value. Fixed-
 | Port | Connects to | Signals |
 | --- | --- | --- |
 | JA | Pmod I2S2 | Pins 1-4: DAC (MCLK, LRCK, SCLK, SDIN). Pins 7-10: ADC (MCLK, LRCK, SCLK, SDOUT) |
-| JB | Encoder and infrared receiver | Encoder A, B and switch; infrared data |
+| JB | Rotary encoder | A, B and switch |
 | JC, JXADC | Unused | JC is reserved for a second Pmod I2S2 |
 
 | Switch | Function |
@@ -417,7 +412,7 @@ S/PDIF and many Bluetooth modules bring their own clock, which never matches the
 | 3 | `control_hub`, registers, UART and volume | Volume changes over UART with no zipper noise; revision registers read correctly |
 | 4 | Limiter | PR-17 passes; threshold set for the amplifier and speakers |
 | 5 | EQ | Within the VR-05 limit against the reference |
-| 6 | Knob and remote | All three sources control the same settings |
+| 6 | Knob | The knob and the UART control the same settings |
 | 7 | BPM detection and display | PR-19 passes |
 | 8 | Measure and publish | Bench report, traceability table, tagged release |
 
@@ -437,7 +432,6 @@ S/PDIF and many Bluetooth modules bring their own clock, which never matches the
 
 - [ ] Amplifier board: supply voltage and gain setting. Needed for the limiter threshold.
 - [ ] Speakers: impedance and rated power. Needed for the limiter threshold.
-- [ ] Remote: which NEC-protocol remote, for its key codes.
 - [ ] Encoder: detents per quadrature cycle, for the step size.
 
 ### Sources
