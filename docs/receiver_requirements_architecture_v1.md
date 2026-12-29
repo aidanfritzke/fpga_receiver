@@ -2,7 +2,7 @@
 
 Dec 28, 2026 · @fritzke · Document revision 1.1
 
-This document replaces `mixer_requirements_architecture_v1.md`, which is in the git history at commit `c9a4af1`. The project changed from a two-deck DJ mixer with an STM32 control surface to a stereo receiver that runs entirely in the FPGA.
+An FPGA based stereo receiver.
 
 ### Revision history
 

@@ -8,7 +8,8 @@ Usage, from any directory:
 """
 # EXPLAINED(human) c02
 # run.py uses vunit to run the VHDL testbenches written for each RTL module
-# this script allows for automated regression testing 
+# this script allows for automated regression testing
+# vhdl_builtins and verification_components are vu libraries available to the testbenches
 from pathlib import Path
 from vunit import VUnit, VUnitCLI
 SIM_DIR = Path(__file__).resolve().parent
@@ -18,6 +19,7 @@ cli = VUnitCLI()
 cli.parser.set_defaults(output_path=str(SIM_DIR / "vunit_out"))
 vu = VUnit.from_args(args=cli.parse_args(), compile_builtins=False)
 vu.add_vhdl_builtins()
+vu.add_verification_components()
 lib = vu.add_library("receiver_lib")
 lib.add_source_files(RTL_DIR / "*.vhd")
 lib.add_source_files(TB_DIR / "*.vhd", allow_empty=True)
