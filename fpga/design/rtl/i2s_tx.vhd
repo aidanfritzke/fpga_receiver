@@ -1,5 +1,6 @@
--- EXPLAIN(human) c22
---
+-- EXPLAINED(human) c22
+-- i2s_tx.vhd is an i2s standard transmit core
+-- a 32 bit audio sample is taken on sAxisTdataIn, transformed into 24 bit dac sample, stored in left or right channel, then in a shift reg, and then sent out serially to dac on sdataOut
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
@@ -37,8 +38,10 @@ architecture i2s_tx of i2s_tx is
 
 begin
 
-  -- EXPLAIN(human) c23
-  --
+  -- EXPLAINED(human) c23
+  -- bufferProc transformers the audio sample from 32 bit audio to 24 bit dac sample using roundShift -> left or right channel depending on sAxisTlastIn
+  -- it also tracks that if samples from both channels have been received, overflow goes high if after roundShift on the input data (roundedVar) is larger than CONV_WIDTH
+  -- once both left and right channels are populated with the 24 bit dac sample, a flag (fullR) goes high that one frame is ready to be loaded into the shift register
   bufferProc : process (clkIn)
     variable roundedVar : audioWord;
   begin
@@ -66,8 +69,9 @@ begin
     end if;
   end process bufferProc;
 
-  -- EXPLAIN(human) c24
-  --
+  -- EXPLAINED(human) c24
+  -- shiftProc stores both channels samples in a shift reg, which is then sent to the dac serially
+  -- the shift reg is needed because DELAY_BIT and PAD_BITS are added to both the left and right channel samples so the dac can process the frame correctly
   shiftProc : process (clkIn)
   begin
     if rising_edge(clkIn) then
