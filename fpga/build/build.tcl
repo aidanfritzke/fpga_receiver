@@ -1,11 +1,28 @@
 # Builds the Basys 3 bitstream (VR-07).
 #
-# Usage, from any directory:
+# Usage: run build.bat, which finds Vivado and calls this script. To call it directly:
 #     vivado -mode batch -source fpga/build/build.tcl
 #
 # The bitstream and reports go to fpga/build/out/. The build stops with an error, and
 # writes no bitstream, on a critical warning, negative slack, an unsafe clock-domain
 # crossing, or a system clock other than 98.333 MHz.
+#
+# To program the board:
+#   1. Disconnect the amplifier and speakers, set JP1 on the Pmod I2S2 to SLV, and plug
+#      the Pmod into port JA.
+#   2. In Vivado: Open Hardware Manager, Open target, Auto Connect, Program device, and
+#      select fpga/build/out/receiver_top.bit.
+#   The board loses the design when it powers off.
+#
+# To use a Vivado GUI project instead, create an RTL project for xc7a35tcpg236-1 outside
+# the repository, then run these in its Tcl Console with the path to this repository:
+#     set design C:/path/to/fpga_receiver/fpga/design
+#     add_files [glob $design/rtl/*.vhd]
+#     add_files -fileset constrs_1 [glob $design/constraints/*.xdc]
+#     set_property file_type {VHDL 2008} [get_files *.vhd]
+#     set_property used_in_synthesis false [get_files receiver_timing.xdc]
+#     set_property top receiver_top [current_fileset]
+# A GUI project does not run the checks in this script, so do not release from one.
 #
 # To waive a critical warning, lower its severity here with set_msg_config and give
 # the reason in a comment.
@@ -39,11 +56,11 @@ foreach package $packages {
   set modules [lsearch -all -inline -not -exact $modules $package]
 }
 read_vhdl -vhdl2008 [concat $packages $modules]
-read_xdc [file join $designDir constraints basys3.xdc]
+read_xdc [list [file join $designDir constraints basys3.xdc]]
 
 # Synthesis and implementation
 synth_design -top $TOP -part $PART
-read_xdc [file join $designDir constraints receiver_timing.xdc]
+read_xdc [list [file join $designDir constraints receiver_timing.xdc]]
 opt_design
 place_design
 phys_opt_design

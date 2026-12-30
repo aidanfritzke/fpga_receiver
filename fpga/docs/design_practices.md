@@ -16,3 +16,19 @@ All of our own modules go in fpga/design/rtl/, including those that instantiate 
 Design for reuse. 
 Follow good composable design practices. 
 Use standardized interfaces. 
+
+## 2.0 Standard Directory Structure:
+
+```
+└── fpga/
+    ├── design/
+    │   ├── rtl/              Designs VHDL-2008 modules and packages
+    │   ├── ip/               RTL and IP pulled in from vendors or other internal projects
+    │   └── constraints/      Pin, timing and bitstream constraints
+    ├── sim/                  VUnit run.py
+    │   ├── tb/               Testbenches, one unit test per module, plus a system test
+    │   └── model/            Python reference and table generator
+    ├── build/                Vivado build scripts (.tcl, .bat)
+    │   └── out/              Generated output (ignored)
+    └── docs/                 FPGA design notes, relevant datasheets, references, etc.
+```
