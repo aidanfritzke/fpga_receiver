@@ -10,7 +10,7 @@ An FPGA based stereo receiver.
 | --- | --- | --- |
 | 1.0 | Dec 28, 2026 | First release for the receiver |
 | 1.1 | Dec 28, 2026 | Infrared remote removed from v1; the controls are the rotary encoder and the UART |
-| 1.2 | Dec 29, 2026 | Modules that use vendor primitives moved to `fpga/design/ip/<vendor>/`, exempted from VR-01 and verified in vendor tool |
+| 1.2 | Dec 29, 2026 | Modules that use vendor primitives exempted from VR-01 and verified in vendor tool |
 
 ## Overview
 
@@ -99,7 +99,7 @@ PR and VR numbers keep their mixer-document meaning where code already refers to
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| VR-01 | Every RTL module has a self-checking VUnit testbench that reports pass or fail with no waveform inspection. Packages that hold only constants are exempt. So are `receiver_top` and the modules in `fpga/design/ip/<vendor>/`, because GHDL has no models of vendor primitives. They hold only instances and wiring, and are verified in the vendor tool under VR-07. | Must |
+| VR-01 | Every RTL module has a self-checking VUnit testbench that reports pass or fail with no waveform inspection. Packages that hold only constants are exempt. So are `receiver_top` and the modules that instantiate vendor primitives (`clk_gen` and `i2s_clk_out`), because GHDL has no models of those primitives. They hold only instances and wiring, and are verified in the vendor tool under VR-07. | Must |
 | VR-02 | One command (`python fpga/sim/run.py`) runs the full regression. | Must |
 | VR-03 | The full regression passes before every merge to the main branch and every bitstream release. | Must |
 | VR-04 | Every bug found after a module's testbench passes gets a test that reproduces it. | Must |
@@ -233,7 +233,7 @@ Rounding is round-half-up at every rounding point, and every narrowing saturates
 
 ### Module hierarchy
 
-Every Xilinx primitive sits in a wrapper module in `fpga/design/ip/xilinx/`. `receiver_top` lives in `fpga/design/rtl/` and instantiates those wrappers, never a primitive directly, so GHDL can still compile everything in that folder. The core uses no wrappers, so it simulates in GHDL without vendor libraries.
+Xilinx primitives appear only in small modules of our own: `clk_gen`, `i2s_clk_out` and later `build_time`. They live in `fpga/design/rtl/` with the rest of the RTL, and `fpga/sim/run.py` skips them by name because GHDL has no Xilinx library. The core uses none of them, so it simulates in GHDL without vendor libraries.
 
 ```
 receiver_top              board level: pins and wiring
@@ -382,9 +382,8 @@ S/PDIF and many Bluetooth modules bring their own clock, which never matches the
 ├── docs/                     Requirements, architecture, bench reports
 └── fpga/
     ├── design/
-    │   ├── rtl/              VHDL-2008 sources and packages
-    │   ├── ip/               One folder per vendor; not simulated in GHDL
-    │   │   └── xilinx/       Modules that use Xilinx primitives, and IP configurations (.xci)
+    │   ├── rtl/              Our own VHDL-2008 modules and packages
+    │   ├── ip/               RTL and IP pulled in from vendors or other internal projects
     │   └── constraints/      Pin, timing and bitstream constraints (.xdc)
     ├── sim/                  VUnit run.py
     │   ├── tb/               Testbenches, one per module, plus the system test
@@ -394,7 +393,7 @@ S/PDIF and many Bluetooth modules bring their own clock, which never matches the
     └── docs/                 FPGA design notes
 ```
 
-- `vivado -mode batch -source fpga/build/build.tcl` will run a non-project build and write timing, utilization, CDC and DRC reports beside the bitstream.
+- `vivado -mode batch -source fpga/build/build.tcl` runs a non-project build and writes timing, utilization, CDC and DRC reports beside the bitstream. It applies the VR-07 checks and leaves no bitstream if one fails.
 - `fpga/sim/model/` will generate `dsp_tables_pkg.vhd`. The generated package is committed, so synthesis needs no Python.
 - FPGA_REV follows semantic versioning. **Major:** a register map change that breaks existing UART scripts. **Minor:** new features or registers. **Patch:** any other change. Each release is tagged `fpga-vMAJOR.MINOR.PATCH`.
 
@@ -436,6 +435,7 @@ S/PDIF and many Bluetooth modules bring their own clock, which never matches the
 - [ ] Amplifier board: supply voltage and gain setting. Needed for the limiter threshold.
 - [ ] Speakers: impedance and rated power. Needed for the limiter threshold.
 - [ ] Encoder: detents per quadrature cycle, for the step size.
+- [ ] Converters: confirm in the Cirrus Logic data sheets that the CS4344 needs at most 20 ns of setup and hold, and that the CS5343 drives SDOUT within 91 ns of SCLK falling. `receiver_timing.xdc` depends on both.
 
 ### Sources
 

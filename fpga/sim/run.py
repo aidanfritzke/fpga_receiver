@@ -15,12 +15,13 @@ from vunit import VUnit, VUnitCLI
 SIM_DIR = Path(__file__).resolve().parent
 RTL_DIR = SIM_DIR.parent / "design" / "rtl"
 TB_DIR = SIM_DIR / "tb"
+VENDOR_MODULES = {"clk_gen.vhd", "i2s_clk_out.vhd"}  # use Xilinx primitives, which GHDL does not have
 cli = VUnitCLI()
 cli.parser.set_defaults(output_path=str(SIM_DIR / "vunit_out"))
 vu = VUnit.from_args(args=cli.parse_args(), compile_builtins=False)
 vu.add_vhdl_builtins()
 vu.add_verification_components()
 lib = vu.add_library("receiver_lib")
-lib.add_source_files(RTL_DIR / "*.vhd")
+lib.add_source_files([path for path in RTL_DIR.glob("*.vhd") if path.name not in VENDOR_MODULES])
 lib.add_source_files(TB_DIR / "*.vhd", allow_empty=True)
 vu.main()

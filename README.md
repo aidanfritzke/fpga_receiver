@@ -10,7 +10,7 @@ An FPGA (Xilinx ARTIX-7 on the Digilent Basys 3 dev board) takes line-level audi
 
 Audio moves between blocks over AXI4-Stream, and every configurable block has an AXI4-Lite register interface. The full design is in [docs/receiver_requirements_architecture_v1.md](docs/receiver_requirements_architecture_v1.md).
 
-Status: early development. The shared package, input synchronizer and audio clock generator are written. The audio path is not built yet.
+Status: early development. The I2S passthrough (line in to line out) is written and bit-exact in simulation. It has not been built in Vivado or run on the board yet.
 
 The project started as a two-deck DJ mixer with an STM32 control surface. That version is in the git history.
 
@@ -29,3 +29,13 @@ A pre-commit hook runs the same regression and blocks the commit if any test fai
 ```
 git config core.hooksPath .githooks
 ```
+
+## FPGA build
+
+Requires Vivado. Build the bitstream with:
+
+```
+vivado -mode batch -source fpga/build/build.tcl
+```
+
+The bitstream and reports go to `fpga/build/out/`. The build stops without a bitstream if timing, warnings, clock crossings or the system clock frequency fail their checks.
