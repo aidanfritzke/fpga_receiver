@@ -1,6 +1,6 @@
 # FPGA stereo receiver: requirements and architecture
 
-Dec 28, 2026 · @fritzke · Document revision 1.1
+Dec 29, 2026 · @fritzke · Document revision 1.2
 
 An FPGA based stereo receiver.
 
@@ -10,6 +10,7 @@ An FPGA based stereo receiver.
 | --- | --- | --- |
 | 1.0 | Dec 28, 2026 | First release for the receiver |
 | 1.1 | Dec 28, 2026 | Infrared remote removed from v1; the controls are the rotary encoder and the UART |
+| 1.2 | Dec 29, 2026 | Modules that use vendor primitives moved to `fpga/design/ip/<vendor>/`, exempted from VR-01 and verified in vendor tool |
 
 ## Overview
 
@@ -98,13 +99,13 @@ PR and VR numbers keep their mixer-document meaning where code already refers to
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| VR-01 | Every RTL module has a self-checking VUnit testbench that reports pass or fail with no waveform inspection. Packages that hold only constants are exempt. | Must |
+| VR-01 | Every RTL module has a self-checking VUnit testbench that reports pass or fail with no waveform inspection. Packages that hold only constants are exempt. So are `receiver_top` and the modules in `fpga/design/ip/<vendor>/`, because GHDL has no models of vendor primitives. They hold only instances and wiring, and are verified in the vendor tool under VR-07. | Must |
 | VR-02 | One command (`python fpga/sim/run.py`) runs the full regression. | Must |
 | VR-03 | The full regression passes before every merge to the main branch and every bitstream release. | Must |
 | VR-04 | Every bug found after a module's testbench passes gets a test that reproduces it. | Must |
 | VR-05 | The EQ and limiter match a Python floating-point reference using the same quantized coefficients, with RMS error at or below -120 dBFS. Exact blocks match bit for bit. | Must |
 | VR-06 | Randomized tests use fixed, logged seeds. | Must |
-| VR-07 | The Vivado build runs from a script and fails on negative slack, unwaived critical warnings, or undocumented clock-domain crossings. | Must |
+| VR-07 | The Vivado build runs from a script and fails on negative slack, unwaived critical warnings, undocumented clock-domain crossings, or a system clock other than 98.333 MHz. | Must |
 | VR-08 | The regression runs on every push, in GitHub Actions with GHDL. | Should |
 | VR-10 | Every Must requirement maps to at least one test or measurement in a traceability table. | Should |
 | VR-11 | Code and functional coverage reports. | Could |
@@ -232,12 +233,13 @@ Rounding is round-half-up at every rounding point, and every narrowing saturates
 
 ### Module hierarchy
 
-The top level and `clk_gen` hold every Xilinx primitive. The core uses none, so it simulates in GHDL without vendor libraries.
+Every Xilinx primitive sits in a wrapper module in `fpga/design/ip/xilinx/`. `receiver_top` lives in `fpga/design/rtl/` and instantiates those wrappers, never a primitive directly, so GHDL can still compile everything in that folder. The core uses no wrappers, so it simulates in GHDL without vendor libraries.
 
 ```
-receiver_top              board level: pins, ODDR, USR_ACCESSE2
+receiver_top              board level: pins and wiring
 ├── clk_gen               MMCM and reset synchronizer
-├── i2s_clk_out           ODDR outputs: MCLK, SCLK, LRCK
+├── i2s_clk_out (x2)      ODDR outputs: MCLK, SCLK, LRCK; one for the DAC, one for the ADC
+├── build_time            USR_ACCESSE2: build timestamp (milestone 3)
 └── receiver_core         vendor-free; system simulation target
     ├── audio_timebase    clock-phase counters, frame strobe, I2S bit enables
     ├── i2s_rx            serial audio to AXI4-Stream
@@ -381,7 +383,8 @@ S/PDIF and many Bluetooth modules bring their own clock, which never matches the
 └── fpga/
     ├── design/
     │   ├── rtl/              VHDL-2008 sources and packages
-    │   ├── ip/               Xilinx IP configurations (.xci) only
+    │   ├── ip/               One folder per vendor; not simulated in GHDL
+    │   │   └── xilinx/       Modules that use Xilinx primitives, and IP configurations (.xci)
     │   └── constraints/      Pin, timing and bitstream constraints (.xdc)
     ├── sim/                  VUnit run.py
     │   ├── tb/               Testbenches, one per module, plus the system test

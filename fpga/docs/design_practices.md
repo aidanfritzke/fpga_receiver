@@ -12,6 +12,7 @@ camelCase: signal, generic, type, variable, process, enumeration literals, ports
 camelCase name suffixes: In/Out on ports (last suffix if multiple apply), Var on variables, Proc on processes, R on signals that are registered
 Synchronous, active-high resets for control registers, data registers have no reset.
 Always declare components.
+Modules that instantiate vendor primitives go in fpga/design/ip/<vendor_name>/ (i.e. fpga/design/ip/xilinx/). The top level stays in fpga/design/rtl/.
 Design for reuse. 
 Follow good composable design practices. 
 Use standardized interfaces. 
