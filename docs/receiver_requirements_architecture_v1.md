@@ -407,16 +407,18 @@ S/PDIF and many Bluetooth modules bring their own clock, which never matches the
 
 ## Milestones
 
-| # | Milestone | Exit condition |
+| # | Milestone | Exit condition | Status |
 | --- | --- | --- |
-| 1 | Documents and package names updated for the receiver | Regression passes |
-| 2 | I2S passthrough over AXI4-Stream, constraints, build script | Clean audio at line out; bit-exact in simulation |
-| 3 | `control_hub`, registers, UART and volume | Volume changes over UART with no zipper noise; revision registers read correctly |
-| 4 | Limiter | PR-17 passes; threshold set for the amplifier and speakers |
-| 5 | EQ | Within the VR-05 limit against the reference |
-| 6 | Knob | The knob and the UART control the same settings |
-| 7 | BPM detection and display | PR-19 passes |
-| 8 | Measure and publish | Bench report, traceability table, tagged release |
+| 1 | Documents and package names updated for the receiver | Regression passes | Complete |
+| 2 | I2S passthrough over AXI4-Stream, constraints, build script | Clean audio at line out; bit-exact in simulation | Complete (commit 88c83cb) |
+| 3 | Limiter | PR-17 passes; threshold set for the amplifier and speakers | In Progress |
+| 4 | EQ | Within the VR-05 limit against the reference | Not Started |
+| 5 | `control_hub`, registers, UART and volume | Volume changes over UART with no zipper noise; revision registers read correctly | Not Started |
+| 6 | Knob | The knob and the UART control the same settings | Not Started |
+| 8 | Basys3 LEDs pulse with volume | TBD | Not Started |
+| 8 | Measure and publish | Bench report, traceability table, tagged release | Not Started |
+| 9 | BPM detection and display | PR-19 passes | Not Started |
+| 10 | More FPGA specific features | TBD | Not Started |
 
 **Do not connect the amplifier and speakers before milestone 4.** Milestone 2 has no volume control, and milestone 3 has no limiter. Listen at line out through headphones or a separate amplifier with its own volume control.
 

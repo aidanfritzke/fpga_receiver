@@ -10,11 +10,24 @@ An FPGA (Xilinx ARTIX-7 on the Digilent Basys 3 dev board) takes line-level audi
 
 Audio moves between blocks over AXI4-Stream, and every configurable block has an AXI4-Lite register interface. The full design is in [docs/receiver_requirements_architecture_v1.md](docs/receiver_requirements_architecture_v1.md).
 
-Status: early development. The I2S passthrough (line in to line out) is written and bit-exact in simulation. It has not been built in Vivado or run on the board yet.
-
-The project started as a two-deck DJ mixer with an STM32 control surface. That version is in the git history.
+Status: early development. The I2S passthrough (line in to line out) is written and bit-exact in simulation. Built in Vivado and run on board, clean audio at line out.
 
 FPGA implementation by Claude Opus 5.5 with comments-by-humans (github.com/aidanfritzke/comments-by-humans).
+
+## Milestones
+
+| # | Milestone | Exit condition | Status |
+| --- | --- | --- |
+| 1 | Documents and package names updated for the receiver | Regression passes | Complete (commit c9a4af1) |
+| 2 | I2S passthrough over AXI4-Stream, constraints, build script | Clean audio at line out; bit-exact in simulation | Complete (commit 88c83cb) |
+| 3 | Limiter | PR-17 passes; threshold set for the amplifier and speakers | In Progress |
+| 4 | EQ | Within the VR-05 limit against the reference | Not Started |
+| 5 | `control_hub`, registers, UART and volume | Volume changes over UART with no zipper noise; revision registers read correctly | Not Started |
+| 6 | Knob | The knob and the UART control the same settings | Not Started |
+| 8 | Basys3 LEDs pulse with volume | TBD | Not Started |
+| 8 | Measure and publish | Bench report, traceability table, tagged release | Not Started |
+| 9 | BPM detection and display | PR-19 passes | Not Started |
+| 10 | More FPGA specific features | TBD | Not Started |
 
 ## FPGA regression
 
